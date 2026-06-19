@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFE BIOSOIL-MD — Generator studiu de fezabilitate per APL</title>
+<style>
+  :root{
+    --green:#1f6f3c; --green2:#2e7d32; --bg:#f4f6f3; --card:#ffffff;
+    --line:#d8e0d8; --ink:#1d2820; --muted:#5d6b60; --accent:#e8f3ea; --warn:#9a6b00;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+  header.top{background:var(--green);color:#fff;padding:22px 26px}
+  header.top h1{margin:0;font-size:20px;font-weight:700}
+  header.top p{margin:6px 0 0;font-size:13px;opacity:.92;max-width:980px}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px}
+  .layout{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px;margin-bottom:18px}
+  .card h2{margin:0 0 4px;font-size:15px;color:var(--green);display:flex;align-items:center;gap:8px}
+  .card .hint{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:12px;font-weight:700}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+  .grid.three{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:560px){.grid,.grid.three{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field.full{grid-column:1/-1}
+  label{font-size:12.5px;font-weight:600;color:var(--ink)}
+  label .q{color:var(--muted);font-weight:400}
+  .sub{font-size:11px;color:var(--muted);margin-top:-1px}
+  input,select{font:inherit;font-size:13.5px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
+  input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--green2)}
+  .adv{border:1px dashed var(--line);border-radius:10px;padding:0 14px;margin-top:6px;background:#fbfcfb}
+  .adv summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--green2);padding:11px 0}
+  .adv[open]{padding-bottom:12px}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+  button{font:inherit;font-weight:600;font-size:14px;border:0;border-radius:9px;padding:11px 16px;cursor:pointer}
+  .primary{background:var(--green);color:#fff}
+  .primary:hover{background:#185830}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .ghost:hover{background:#f0f3f0}
+  /* results */
+  .res-card{position:sticky;top:18px}
+  .verdict{border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px}
+  .verdict.ok{background:#e8f5ea;border:1px solid #aed8b6;color:#1c5b30}
+  .verdict.warn{background:#fff4e0;border:1px solid #e8cf95;color:#7a5400}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .kpi{background:var(--accent);border:1px solid #d3e7d6;border-radius:10px;padding:10px 12px}
+  .kpi .v{font-size:19px;font-weight:700;color:var(--green)}
+  .kpi .l{font-size:11px;color:var(--muted);margin-top:1px}
+  table.r{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 4px}
+  table.r th,table.r td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  table.r th{color:var(--muted);font-weight:600}
+  table.r td.n,table.r th.n{text-align:right;font-variant-numeric:tabular-nums}
+  table.r tr.tot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;background:#eef3ee;color:var(--green2);margin:2px 4px 2px 0;border:1px solid #d8e6d9}
+  .note{font-size:11.5px;color:var(--muted);margin-top:10px}
+  .sectionlabel{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 4px;font-weight:700}
+  .err{color:#b3261e;font-size:12.5px;margin-top:8px;display:none}
+  footer{max-width:1180px;margin:0 auto;padding:8px 22px 40px;color:var(--muted);font-size:11.5px}
+  .pill{font-size:11px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>LIFE BIOSOIL-MD · Generator de studiu de fezabilitate, soluție tehnică și buget per APL</h1>
+  <p>Completați datele localității dvs. Instrumentul calculează automat potențialul de biodeșeuri, soluția tehnică pe trei niveluri (compostare individuală / comunitară / platformă intercomunală), bugetul estimativ (CAPEX + OPEX) și indicatorii de fezabilitate, apoi generează un document Word bilingv (RO/EN) gata de atașat la cererea LIFE. Toate calculele folosesc metodologia unică a proiectului; toți coeficienții sunt editabili.</p>
+</header>
+
+<div class="wrap">
+<div class="layout">
+
+  <!-- ============ LEFT: FORM ============ -->
+  <div>
+    <div class="card">
+      <h2><span class="step">1</span> Identificarea APL</h2>
+      <p class="hint">Date de identificare a autorității publice locale.</p>
+      <div class="grid">
+        <div class="field full"><label>Denumirea APL <span class="q">/ Name of LPA</span></label><input id="lpa_name" placeholder="ex. Orașul Ungheni"></div>
+        <div class="field"><label>Raionul <span class="q">/ District</span></label><input id="raion" placeholder="ex. Ungheni"></div>
+        <div class="field"><label>Regiunea de dezvoltare</label>
+          <select id="region"><option>Nord</option><option selected>Centru</option><option>Sud</option><option>UTA Găgăuzia</option></select></div>
+        <div class="field"><label>Tipul localității</label>
+          <select id="settlement_type">
+            <option value="town_mid">Oraș mediu (≈ 50 000)</option>
+            <option value="town_small">Oraș mic (≈ 20 000)</option>
+            <option value="periurban" selected>Comună periurbană</option>
+            <option value="rural">Comună rurală</option>
+          </select>
+          <span class="sub">Determină valorile implicite (locuințe vs. blocuri).</span></div>
+        <div class="field"><label>Persoana de contact</label><input id="contact_name" placeholder="Nume, prenume"></div>
+        <div class="field"><label>Funcția</label><input id="contact_role" placeholder="ex. Viceprimar"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span> Populație și locuire</h2>
+      <p class="hint">Baza demografică pentru estimarea cantității de biodeșeuri și a echipamentelor.</p>
+      <div class="grid">
+        <div class="field"><label>Populația deservită <span class="q">/ inhabitants</span></label><input id="population" type="number" min="0" value="20000"></div>
+        <div class="field"><label>Nr. gospodării <span class="q">(opțional)</span></label><input id="households" type="number" min="0" placeholder="se calculează automat"></div>
+        <div class="field"><label>Mărimea medie a gospodăriei</label><input id="avg_hh_size" type="number" step="0.1" min="1" value="2.7"></div>
+        <div class="field"><label>% gospodării în case cu grădină</label><input id="pct_houses" type="number" min="0" max="100" value="80">
+          <span class="sub">Restul = locuințe în blocuri (colectare).</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span> Surse instituționale și comerciale</h2>
+      <p class="hint">Noduri cu generare concentrată (nivel 2 — compostare comunitară).</p>
+      <div class="grid three">
+        <div class="field"><label>Școli / grădinițe</label><input id="n_schools" type="number" min="0" value="0"></div>
+        <div class="field"><label>Piețe publice</label><input id="n_markets" type="number" min="0" value="0"></div>
+        <div class="field"><label>Cantine / instituții / HoReCa</label><input id="n_institutions" type="number" min="0" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">4</span> Platformă, sol și apă pluvială</h2>
+      <p class="hint">Nivelul 3 (platformă intercomunală de compostare) și componenta de restaurare a solului.</p>
+      <div class="grid">
+        <div class="field"><label>Rolul în platforma intercomunală</label>
+          <select id="platform_role">
+            <option value="host">Găzduiește platforma</option>
+            <option value="share" selected>Partajează o platformă</option>
+            <option value="none">Fără platformă (transfer la cluster)</option>
+          </select></div>
+        <div class="field"><label>Nr. APL în cluster (partajare cost)</label><input id="cluster_lpas" type="number" min="1" value="3">
+          <span class="sub">Costul platformei se împarte la acest număr.</span></div>
+        <div class="field"><label>Teren disponibil platformă (ha)</label><input id="land_platform_ha" type="number" step="0.1" min="0" value="0.5"></div>
+        <div class="field"><label>Teren municipal degradat pentru compost (ha)</label><input id="degraded_land_ha" type="number" step="1" min="0" value="0"></div>
+        <div class="field"><label>Parcele demonstrative agricole (ha)</label><input id="demo_plots_ha" type="number" step="0.5" min="0" value="2"></div>
+        <div class="field"><label>Colectare apă pluvială + irigare prin picurare</label>
+          <select id="include_rainwater"><option value="yes" selected>Da</option><option value="no">Nu</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">5</span> Baza existentă și ipoteze economice</h2>
+      <p class="hint">Situația actuală și prețurile pentru analiza de fezabilitate.</p>
+      <div class="grid">
+        <div class="field"><label>Serviciu de salubrizare existent</label>
+          <select id="existing_collection"><option>Da</option><option selected>Parțial</option><option>Nu</option></select></div>
+        <div class="field"><label>Cost depozitare evitat (€/t)</label><input id="gate_fee" type="number" step="1" min="0" value="20">
+          <span class="sub">Taxă de depozitare/poartă evitată.</span></div>
+        <div class="field"><label>Valoarea compostului (€/t)</label><input id="compost_value" type="number" step="1" min="0" value="30">
+          <span class="sub">Substituire îngrășăminte/turbă sau vânzare.</span></div>
+      </div>
+
+      <details class="adv">
+        <summary>⚙︎ Parametri tehnici și costuri unitare (ipoteze editabile)</summary>
+        <div class="sectionlabel">Metodologia de bilanț masic</div>
+        <div class="grid three">
+          <div class="field"><label>Generare DMS (kg/loc/an)</label><input id="gen_rate" type="number" value="330"></div>
+          <div class="field"><label>Fracție organică (%)</label><input id="organic_pct" type="number" value="50"></div>
+          <div class="field"><label>Rată de captare (%)</label><input id="capture_rate" type="number" value="45"></div>
+          <div class="field"><label>Adoptare compostare individuală (%)</label><input id="home_uptake" type="number" value="70"></div>
+          <div class="field"><label>Locuitori bloc / punct comunitar</label><input id="apt_per_point" type="number" value="800"></div>
+          <div class="field"><label>Gospodării bloc / pubelă</label><input id="hh_per_bin" type="number" value="40"></div>
+        </div>
+        <div class="sectionlabel">Costuri de investiție (CAPEX, €)</div>
+        <div class="grid three">
+          <div class="field"><label>Compostor individual</label><input id="cost_home_composter" type="number" value="45"></div>
+          <div class="field"><label>Recipient bucătărie (caddy)/gosp.</label><input id="cost_caddy" type="number" value="8"></div>
+          <div class="field"><label>Punct compostare comunitară</label><input id="cost_community_point" type="number" value="3500"></div>
+          <div class="field"><label>Pubelă/container biodeșeuri</label><input id="cost_collection_bin" type="number" value="250"></div>
+          <div class="field"><label>Platformă — lucrări civile</label><input id="cost_platform_civil" type="number" value="150000"></div>
+          <div class="field"><label>Platformă — echipamente</label><input id="cost_platform_equip" type="number" value="110000"></div>
+          <div class="field"><label>Apă pluvială/sit (rezervor+pompă)</label><input id="cost_rainwater_site" type="number" value="25000"></div>
+          <div class="field"><label>Irigare prin picurare (€/ha)</label><input id="cost_drip_per_ha" type="number" value="4000"></div>
+          <div class="field"><label>Cotă echipamente laborator/monitor.</label><input id="cost_lab_share" type="number" value="0"></div>
+        </div>
+        <div class="sectionlabel">Costuri de operare (OPEX, €/an)</div>
+        <div class="grid three">
+          <div class="field"><label>Colectare (€/t colectată)</label><input id="opex_collection_per_t" type="number" value="50"></div>
+          <div class="field"><label>Procesare platformă (€/t)</label><input id="opex_platform_per_t" type="number" value="30"></div>
+          <div class="field"><label>Punct comunitar (€/an)</label><input id="opex_community_point" type="number" value="600"></div>
+          <div class="field"><label>Suport compostare individ. (€/comp./an)</label><input id="opex_home_support" type="number" value="5"></div>
+          <div class="field"><label>Asigurarea calității/platformă (€/an)</label><input id="opex_qa_per_platform" type="number" value="4000"></div>
+          <div class="field"><label>Întreținere irigare/sit (€/an)</label><input id="opex_irrigation_site" type="number" value="1000"></div>
+          <div class="field"><label>Coordonare schemă (FTE)</label><input id="coord_fte" type="number" step="0.1" value="0.5"></div>
+          <div class="field"><label>Cost salarial încărcat (€/an/FTE)</label><input id="loaded_salary" type="number" value="12000"></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="btns">
+        <button class="primary" id="btn-docx">⬇︎ Generează documentul Word (.docx)</button>
+        <button class="ghost" id="btn-save">💾 Salvează datele (.json)</button>
+        <button class="ghost" id="btn-load">📂 Încarcă date</button>
+        <button class="ghost" id="btn-reset">↺ Resetează</button>
+        <input type="file" id="file-load" accept="application/json,.json" style="display:none">
+      </div>
+      <div class="err" id="err"></div>
+      <p class="note">Documentul Word conține trei părți bilingve RO/EN — <b>Studiu de fezabilitate</b>, <b>Soluție tehnică</b> și <b>Buget estimativ</b> — plus o anexă cu datele introduse. Cifrele sunt orientative și trebuie validate cu oferte locale înainte de depunere.</p>
+    </div>
+  </div>
+
+  <!-- ============ RIGHT: LIVE RESULTS ============ -->
+  <div>
+    <div class="card res-card">
+      <h2>📊 Rezultate (recalculate automat)</h2>
+      <p class="hint" id="res-sub">Sinteză pentru localitatea introdusă.</p>
+      <div id="verdict" class="verdict ok"></div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="sectionlabel">Bilanț masic anual (regim normal)</div>
+      <table class="r" id="tbl-mass"></table>
+
+      <div class="sectionlabel">Soluție tehnică — dimensionare</div>
+      <div id="tech-tags"></div>
+
+      <div class="sectionlabel">Buget de investiție (CAPEX)</div>
+      <table class="r" id="tbl-capex"></table>
+
+      <div class="sectionlabel">Costuri anuale de operare (OPEX)</div>
+      <table class="r" id="tbl-opex"></table>
+
+      <div class="sectionlabel">Fezabilitate economică</div>
+      <table class="r" id="tbl-econ"></table>
+      <p class="note">Cofinanțare indicativă: grant LIFE 60% / contribuție APL 40% din costurile eligibile.</p>
+    </div>
+  </div>
+
+</div>
+</div>
+<footer>
+  Instrument auxiliar pentru cererea LIFE-2026-SAP-ENV — proiectul <b>LIFE BIOSOIL-MD</b> „From Bio-waste to Black Soil”. Metodologie conform Părții B a proiectului. Document de lucru; nu reprezintă o ofertă financiară.
+</footer>
+
+<script>
+//===PURE_START=== (env-agnostic: ruleaza si in Node pentru validare)
+
+var DEFAULTS = {
+  avg_hh_size:2.7, pct_houses:80,
+  gen_rate:330, organic_pct:50, capture_rate:45, home_uptake:70,
+  apt_per_point:800, hh_per_bin:40, cluster_lpas:3,
+  cost_home_composter:45, cost_caddy:8, cost_community_point:3500, cost_collection_bin:250,
+  cost_platform_civil:150000, cost_platform_equip:110000, cost_rainwater_site:25000,
+  cost_drip_per_ha:4000, cost_lab_share:0,
+  opex_collection_per_t:50, opex_platform_per_t:30, opex_community_point:600,
+  opex_home_support:5, opex_qa_per_platform:4000, opex_irrigation_site:1000,
+  coord_fte:0.5, loaded_salary:12000,
+  gate_fee:20, compost_value:30
+};
+var SETTLEMENT_PCT_HOUSES = { town_mid:35, town_small:55, periurban:80, rural:90 };
+
+// ---- number formatting ----
+function fmt(n){ if(n===null||n===undefined||isNaN(n)) return '—'; n=Math.round(n); return (''+n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
+function fmt1(n){ if(n===null||n===undefined||isNaN(n)) return '—'; return (Math.round(n*10)/10).toLocaleString('ro-RO',{minimumFractionDigits:1,maximumFractionDigits:1}); }
+function eur(n){ return '€' + fmt(n); }
+
+// ---- core calculation engine (pure) ----
+function compute(I){
+  var hhSize = I.avg_hh_size>0 ? I.avg_hh_size : 2.7;
+  var households = I.households>0 ? I.households : Math.round(I.population / hhSize);
+  var homeFrac = Math.min(1, Math.max(0, I.pct_houses/100));
+  var hh_houses = Math.round(households*homeFrac);
+  var hh_apts = Math.max(0, households - hh_houses);
+  var apt_residents = Math.round(I.population*(1-homeFrac));
+
+  // mass balance (t/yr)
+  var arising = I.population * I.gen_rate * (I.organic_pct/100) / 1000;
+  var captured = arising * (I.capture_rate/100);
+  var home_input = arising * homeFrac * (I.capture_rate/100);
+  var collected_input = Math.max(0, captured - home_input);
+  var compost_total = captured/3;
+  var home_compost = home_input/3;
+  var facility_compost = collected_input/3;
+  var soil_ha = facility_compost/25;
+  var ghg = captured*0.34;
+
+  // technical sizing
+  var hasPlatform = I.platform_role!=='none';
+  var cl = Math.max(1, I.cluster_lpas||1);
+  var home_composters = Math.round(hh_houses*(I.home_uptake/100));
+  var community_points = Math.ceil(apt_residents/Math.max(1,I.apt_per_point)) + (I.n_schools||0) + (I.n_markets||0) + (I.n_institutions||0);
+  var caddies = hh_apts;
+  var bins = Math.ceil(hh_apts/Math.max(1,I.hh_per_bin));
+
+  // CAPEX
+  var c_home = home_composters*I.cost_home_composter;
+  var c_caddy = caddies*I.cost_caddy;
+  var c_comm = community_points*I.cost_community_point;
+  var c_bins = bins*I.cost_collection_bin;
+  var c_platform = hasPlatform ? (I.cost_platform_civil + I.cost_platform_equip)/cl : 0;
+  var c_rain = I.include_rainwater ? ((hasPlatform? I.cost_rainwater_site/cl : 0) + I.cost_drip_per_ha*(I.demo_plots_ha||0)) : 0;
+  var c_lab = I.cost_lab_share||0;
+  var capex = c_home+c_caddy+c_comm+c_bins+c_platform+c_rain+c_lab;
+
+  var capexRows = [
+    {item:'Compostoare individuale', item_en:'Home composters', qty:home_composters, unit:I.cost_home_composter, total:c_home},
+    {item:'Recipiente de bucătărie (caddy)', item_en:'Kitchen caddies', qty:caddies, unit:I.cost_caddy, total:c_caddy},
+    {item:'Puncte de compostare comunitară', item_en:'Community composting points', qty:community_points, unit:I.cost_community_point, total:c_comm},
+    {item:'Pubele/containere biodeșeuri', item_en:'Bio-waste bins/containers', qty:bins, unit:I.cost_collection_bin, total:c_bins},
+    {item:'Cotă platformă intercomunală (1/'+cl+')', item_en:'Share of inter-communal platform (1/'+cl+')', qty:hasPlatform?1:0, unit:hasPlatform?(I.cost_platform_civil+I.cost_platform_equip)/cl:0, total:c_platform},
+    {item:'Captare apă pluvială + irigare', item_en:'Rainwater harvesting + irrigation', qty:(I.include_rainwater?1:0), unit:c_rain, total:c_rain},
+    {item:'Cotă echipamente laborator/monitorizare', item_en:'Share of lab/monitoring equipment', qty:(c_lab>0?1:0), unit:c_lab, total:c_lab}
+  ].filter(function(r){return r.total>0;});
+
+  // OPEX
+  var o_coll = collected_input*I.opex_collection_per_t;
+  var o_proc = collected_input*I.opex_platform_per_t;
+  var o_comm = community_points*I.opex_community_point;
+  var o_home = home_composters*I.opex_home_support;
+  var o_qa = hasPlatform ? I.opex_qa_per_platform/cl : 0;
+  var o_irr = I.include_rainwater ? I.opex_irrigation_site : 0;
+  var o_coord = (I.coord_fte||0)*(I.loaded_salary||0);
+  var opex = o_coll+o_proc+o_comm+o_home+o_qa+o_irr+o_coord;
+
+  var opexRows = [
+    {item:'Colectare separată', item_en:'Separate collection', basis:fmt1(collected_input)+' t × €'+I.opex_collection_per_t, total:o_coll},
+    {item:'Procesare la platformă', item_en:'Platform processing', basis:fmt1(collected_input)+' t × €'+I.opex_platform_per_t, total:o_proc},
+    {item:'Operare puncte comunitare', item_en:'Community points operation', basis:community_points+' × €'+I.opex_community_point, total:o_comm},
+    {item:'Suport compostare individuală', item_en:'Home composting support', basis:home_composters+' × €'+I.opex_home_support, total:o_home},
+    {item:'Asigurarea calității / laborator', item_en:'Quality assurance / lab', basis:hasPlatform?('1/'+cl+' × €'+I.opex_qa_per_platform):'—', total:o_qa},
+    {item:'Întreținere irigare', item_en:'Irrigation maintenance', basis:I.include_rainwater?('1 sit × €'+I.opex_irrigation_site):'—', total:o_irr},
+    {item:'Coordonare și administrare', item_en:'Coordination & administration', basis:I.coord_fte+' FTE × €'+I.loaded_salary, total:o_coord}
+  ].filter(function(r){return r.total>0;});
+
+  // economics
+  var avoided_disposal = captured*I.gate_fee;
+  var compost_benefit = compost_total*I.compost_value;
+  var gross = avoided_disposal+compost_benefit;
+  var net = gross-opex;
+  var payback = net>0 ? capex/net : null;
+  var cost_per_capita = I.population>0 ? capex/I.population : 0;
+  var life = capex*0.6, cofin = capex*0.4;
+
+  // indicative cumulative over a 48-month project (≈2.5 operating-years equivalent after ramp)
+  var diverted_project = captured*2.5;
+  var compost_project = compost_total*2.5;
+  var ghg_project = ghg*2.5;
+  var soil_project = soil_ha*2.5;
+
+  return {
+    households:households, hh_houses:hh_houses, hh_apts:hh_apts, apt_residents:apt_residents, homeFrac:homeFrac,
+    arising:arising, captured:captured, home_input:home_input, collected_input:collected_input,
+    compost_total:compost_total, home_compost:home_compost, facility_compost:facility_compost,
+    soil_ha:soil_ha, ghg:ghg, hasPlatform:hasPlatform, cl:cl,
+    home_composters:home_composters, community_points:community_points, caddies:caddies, bins:bins,
+    capex:capex, opex:opex, capexRows:capexRows, opexRows:opexRows,
+    avoided_disposal:avoided_disposal, compost_benefit:compost_benefit, gross:gross, net:net,
+    payback:payback, cost_per_capita:cost_per_capita, life:life, cofin:cofin,
+    diverted_project:diverted_project, compost_project:compost_project, ghg_project:ghg_project, soil_project:soil_project
+  };
+}
+
+// ================= DOCX GENERATION (pure, dependency-free) =================
+function _crc32(bytes){
+  var t = _crc32.t;
+  if(!t){ t=[]; for(var n=0;n<256;n++){var c=n; for(var k=0;k<8;k++){c = (c&1)?(0xEDB88320^(c>>>1)):(c>>>1);} t[n]=c>>>0;} _crc32.t=t; }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++){ crc=(crc>>>8)^t[(crc^bytes[i])&0xFF]; }
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function _concat(arrs){ var len=0,i; for(i=0;i<arrs.length;i++) len+=arrs[i].length; var out=new Uint8Array(len),off=0; for(i=0;i<arrs.length;i++){ out.set(arrs[i],off); off+=arrs[i].length; } return out; }
+function _u16(n){ return new Uint8Array([n&255,(n>>>8)&255]); }
+function _u32(n){ return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]); }
+function _zip(files){ // files:[{name, str}]
+  var enc=new TextEncoder();
+  var local=[], central=[], offset=0, i;
+  for(i=0;i<files.length;i++){
+    var nameBytes=enc.encode(files[i].name);
+    var data=enc.encode(files[i].str);
+    var crc=_crc32(data);
+    var lh=_concat([_u32(0x04034b50),_u16(20),_u16(0),_u16(0),_u16(0),_u16(0),_u32(crc),_u32(data.length),_u32(data.length),_u16(nameBytes.length),_u16(0)]);
+    local.push(lh,nameBytes,data);
+    var cd=_concat([_u32(0x02014b50),_u16(20),_u16(20),_u16(0),_u16(0),_u16(0),_u16(0),_u32(crc),_u32(data.length),_u32(data.length),_u16(nameBytes.length),_u16(0),_u16(0),_u16(0),_u16(0),_u32(0),_u32(offset)]);
+    central.push(cd,nameBytes);
+    offset += lh.length+nameBytes.length+data.length;
+  }
+  var centralBytes=_concat(central);
+  var eocd=_concat([_u32(0x06054b50),_u16(0),_u16(0),_u16(files.length),_u16(files.length),_u32(centralBytes.length),_u32(offset),_u16(0)]);
+  return _concat([_concat(local),centralBytes,eocd]);
+}
+
+// --- WordprocessingML helpers ---
+function _esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _run(text,o){ o=o||{}; var rpr=''; if(o.b)rpr+='<w:b/>'; if(o.i)rpr+='<w:i/>'; if(o.color)rpr+='<w:color w:val="'+o.color+'"/>'; if(o.sz)rpr+='<w:sz w:val="'+o.sz+'"/>'; return '<w:r>'+(rpr?'<w:rPr>'+rpr+'</w:rPr>':'')+'<w:t xml:space="preserve">'+_esc(text)+'</w:t></w:r>'; }
+function _p(inner,o){ o=o||{}; var ppr=''; if(o.style)ppr+='<w:pStyle w:val="'+o.style+'"/>'; if(o.align)ppr+='<w:jc w:val="'+o.align+'"/>'; if(o.after!==undefined)ppr+='<w:spacing w:after="'+o.after+'"/>'; return '<w:p>'+(ppr?'<w:pPr>'+ppr+'</w:pPr>':'')+(inner||'')+'</w:p>'; }
+function H1(t){ return _p(_run(t),{style:'Heading1'}); }
+function H2(t){ return _p(_run(t),{style:'Heading2'}); }
+function TITLE(t){ return _p(_run(t),{style:'Title'}); }
+function PRO(t){ return _p(_run(t),{}); }
+function PEN(t){ return _p(_run(t,{i:true,color:'5d6b60'}),{after:160}); }
+function PBI(ro,en){ return PRO(ro)+PEN(en); }
+function PB(label,val){ return _p(_run(label+': ',{b:true})+_run(val),{}); }
+function BREAK(){ return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
+function _cell(text,o){ o=o||{}; var w=o.w?('<w:tcW w:w="'+o.w+'" w:type="dxa"/>'):'<w:tcW w:w="0" w:type="auto"/>'; var shd=o.shade?('<w:shd w:val="clear" w:fill="'+o.shade+'"/>'):''; var jc=o.right?'<w:jc w:val="right"/>':''; return '<w:tc><w:tcPr>'+w+shd+'</w:tcPr>'+_p(_run(text,{b:o.b}),jc?{align:'right'}:{})+'</w:tc>'; }
+function TBL(rows){
+  var b='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(function(s){return '<w:'+s+' w:val="single" w:sz="4" w:color="C7D2C7"/>';}).join('')+'</w:tblBorders>';
+  var ncol = rows[0] ? rows[0].length : 1;
+  var totalW = 9638, colW = Math.floor(totalW/ncol);
+  var grid='<w:tblGrid>'; for(var g=0;g<ncol;g++){ grid+='<w:gridCol w:w="'+colW+'"/>'; } grid+='</w:tblGrid>';
+  var x='<w:tbl><w:tblPr><w:tblW w:w="'+totalW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0"/>'+b+'</w:tblPr>'+grid;
+  for(var i=0;i<rows.length;i++){ x+='<w:tr>'; var r=rows[i]; for(var j=0;j<r.length;j++){ var c=r[j]; c.w=colW; x+=_cell(c.t, c); } x+='</w:tr>'; }
+  x+='</w:tbl>'+_p('',{after:120});
+  return x;
+}
+function H(b,en){ return {t:b+'\n'+en, b:true, shade:'E8F3EA'}; } // bilingual header cell
+function C(t){ return {t:t}; }
+function CN(t){ return {t:t, right:true}; }
+function CB(t){ return {t:t, b:true}; }
+function CBN(t){ return {t:t, b:true, right:true}; }
+
+function _stylesXml(){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+
+  '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>'+
+  '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:style>'+
+  '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="120"/></w:pPr><w:rPr><w:b/><w:color w:val="1F6F3C"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>'+
+  '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="1F6F3C"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>'+
+  '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="180" w:after="60"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="2E7D32"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>'+
+  '</w:styles>';
+}
+function _docXml(body){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'+
+  '<w:body>'+body+
+  '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>'+
+  '</w:body></w:document>';
+}
+
+// ---- assemble the three bilingual documents ----
+function buildBody(R,I){
+  var name = I.lpa_name || '[Denumirea APL]';
+  var pop = fmt(I.population);
+  var region = I.region || '';
+  var today = new Date().toISOString().slice(0,10);
+  var tierTags = [];
+  if(R.home_composters>0) tierTags.push('Nivel 1 — compostare individuală');
+  if(R.community_points>0) tierTags.push('Nivel 2 — compostare comunitară');
+  if(R.hasPlatform) tierTags.push('Nivel 3 — platformă intercomunală');
+  if(I.include_rainwater) tierTags.push('Captare apă pluvială + irigare');
+
+  var body = '';
+  // ---------- COVER ----------
+  body += TITLE('LIFE BIOSOIL-MD');
+  body += _p(_run('Studiu de fezabilitate, soluție tehnică și buget estimativ',{b:true,sz:'28',color:'2E7D32'}),{});
+  body += PEN('Feasibility study, technical solution and budget estimate');
+  body += PB('Autoritatea publică locală / Local public authority', name + (region?(' — '+region):''));
+  if(I.raion) body += PB('Raionul / District', I.raion);
+  body += PB('Populația deservită / Population served', pop + ' loc.');
+  if(I.contact_name) body += PB('Persoana de contact / Contact', I.contact_name + (I.contact_role?(', '+I.contact_role):''));
+  body += PB('Data / Date', today);
+  body += PEN('Anexă la cererea LIFE-2026-SAP-ENV — proiectul „From Bio-waste to Black Soil”. Cifre orientative, de validat cu oferte locale. / Annex to the LIFE-2026-SAP-ENV application. Indicative figures, to be validated with local quotations.');
+
+  // ================= PART 1: FEASIBILITY =================
+  body += BREAK();
+  body += H1('1. Studiu de fezabilitate / Feasibility study');
+
+  body += H2('1.1 Context și obiectiv / Context and objective');
+  body += PBI(
+    'Republica Moldova depozitează cea mai mare parte a deșeurilor municipale colectate, deși fracția biodegradabilă reprezintă circa 50% din deșeurile menajere. '+name+' se aliniază obligației de colectare separată a biodeșeurilor (Legea 209/2016, care transpune Directiva-cadru UE privind deșeurile) și Programului Național de Gestionare a Deșeurilor 2023–2027, transformând biodeșeurile în compost certificat returnat solurilor de cernoziom degradate.',
+    'Moldova landfills most of the municipal waste it collects, although the biodegradable fraction is about 50% of household waste. '+name+' aligns with the obligation to separately collect bio-waste (Law 209/2016, transposing the EU Waste Framework Directive) and the National Waste Management Programme 2023–2027, turning bio-waste into certified compost returned to degraded chernozem soils.'
+  );
+
+  body += H2('1.2 Situația existentă / Baseline');
+  body += PBI(
+    'Serviciu de salubrizare existent: '+ (I.existing_collection||'—') +'. Colectare separată a biodeșeurilor: practic absentă. Gospodării estimate: '+fmt(R.households)+' (din care '+fmt(R.hh_houses)+' în case cu grădină și '+fmt(R.hh_apts)+' în blocuri).',
+    'Existing waste service: '+ (I.existing_collection||'—') +'. Separate bio-waste collection: essentially absent. Estimated households: '+fmt(R.households)+' ('+fmt(R.hh_houses)+' in houses with gardens, '+fmt(R.hh_apts)+' in apartment blocks).'
+  );
+
+  body += H2('1.3 Potențialul de biodeșeuri (bilanț masic anual) / Bio-waste potential (annual mass balance)');
+  body += TBL([
+    [H('Indicator','Indicator'), H('Valoare','Value'), H('Bază de calcul','Basis')],
+    [C('Biodeșeuri generate / Bio-waste arising'), CN(fmt1(R.arising)+' t/an'), C(pop+' × '+I.gen_rate+' kg × '+I.organic_pct+'%')],
+    [C('Captate (rată '+I.capture_rate+'%) / Captured'), CN(fmt1(R.captured)+' t/an'), C(I.capture_rate+'% din generate')],
+    [C('— compostare individuală / home composting'), CN(fmt1(R.home_input)+' t/an'), C('în gospodării')],
+    [C('— colectate la facilități / collected'), CN(fmt1(R.collected_input)+' t/an'), C('nivel 2–3')],
+    [C('Compost produs / Compost produced'), CN(fmt1(R.compost_total)+' t/an'), C('≈ ⅓ din intrare')],
+    [C('Sol restaurat / Soil restored'), CN(fmt1(R.soil_ha)+' ha/an'), C('@ 25 t/ha')],
+    [C('GES evitate / GHG avoided'), CN(fmt1(R.ghg)+' t CO₂-eq/an'), C('@ 0,34 t/t')]
+  ]);
+
+  body += H2('1.4 Soluția propusă / Proposed solution');
+  body += PBI(
+    'Model decentralizat pe niveluri, adaptat tipului de localitate: '+tierTags.join('; ')+'.',
+    'Decentralised, tiered model matched to settlement type: '+tierTags.join('; ')+'.'
+  );
+
+  body += H2('1.5 Impact de mediu / Environmental impact');
+  body += PBI(
+    'La regim normal: '+fmt1(R.captured)+' t/an deviate de la depozitare, '+fmt1(R.ghg)+' t CO₂-eq/an evitate și '+fmt1(R.soil_ha)+' ha/an de sol restaurat. Pe durata proiectului (48 luni, indicativ ≈2,5 ani-echivalent de operare): ≈'+fmt(R.diverted_project)+' t deviate, ≈'+fmt(R.compost_project)+' t compost, ≈'+fmt(R.ghg_project)+' t CO₂-eq evitate, ≈'+fmt(R.soil_project)+' ha sol.',
+    'At full operation: '+fmt1(R.captured)+' t/yr diverted from landfill, '+fmt1(R.ghg)+' t CO₂-eq/yr avoided and '+fmt1(R.soil_ha)+' ha/yr soil restored. Over the 48-month project (indicatively ≈2.5 operating-year equivalents): ≈'+fmt(R.diverted_project)+' t diverted, ≈'+fmt(R.compost_project)+' t compost, ≈'+fmt(R.ghg_project)+' t CO₂-eq avoided, ≈'+fmt(R.soil_project)+' ha soil.'
+  );
+
+  body += H2('1.6 Fezabilitate economică / Economic feasibility');
+  body += TBL([
+    [H('Indicator','Indicator'), H('Valoare','Value')],
+    [C('Investiție totală (CAPEX) / Total investment'), CN(eur(R.capex))],
+    [C('Cost operare anual (OPEX) / Annual operating cost'), CN(eur(R.opex)+'/an')],
+    [C('Costuri evitate la depozitare / Avoided disposal'), CN(eur(R.avoided_disposal)+'/an')],
+    [C('Beneficiu din compost / Compost benefit'), CN(eur(R.compost_benefit)+'/an')],
+    [C('Beneficiu anual net / Net annual benefit'), CN(eur(R.net)+'/an')],
+    [C('Perioadă de recuperare / Simple payback'), CN(R.payback!==null?(fmt1(R.payback)+' ani'):'n/a')],
+    [C('Cost pe locuitor / Cost per capita'), CN(eur(R.cost_per_capita))],
+    [C('Grant LIFE 60% / co-finanțare 40%'), CN(eur(R.life)+' / '+eur(R.cofin))]
+  ]);
+
+  body += H2('1.7 Concluzie / Conclusion');
+  var verdict_ro, verdict_en;
+  if(R.payback!==null && R.payback<=8){ verdict_ro='Soluția este fezabilă: beneficiul net anual acoperă investiția într-o perioadă rezonabilă, iar nivelurile decentralizate au cost marginal redus. Se recomandă implementarea.'; verdict_en='The solution is feasible: the net annual benefit recovers the investment within a reasonable period and the decentralised tiers have low marginal cost. Implementation is recommended.'; }
+  else { verdict_ro='Soluția este fezabilă din perspectiva mediului și a conformării; recuperarea operațională se atinge prin cofinanțarea LIFE (60%), diferențierea tarifară (pay-as-you-throw), taxele de poartă evitate și schema EPR. Se recomandă implementarea cu sprijin de cofinanțare.'; verdict_en='The solution is feasible on environmental and compliance grounds; operating-cost recovery is achieved through LIFE co-funding (60%), pay-as-you-throw tariff differentiation, avoided gate fees and the EPR scheme. Implementation with co-financing support is recommended.'; }
+  body += PBI(verdict_ro, verdict_en);
+
+  // ================= PART 2: TECHNICAL SOLUTION =================
+  body += BREAK();
+  body += H1('2. Soluția tehnică / Technical solution');
+  body += PBI(
+    'Sistem pe trei niveluri, cu nivelul ales în funcție de sursa de biodeșeuri și tipul de locuire, conform celei mai bune practici UE (TRL 8–9).',
+    'A three-tier system, with the tier chosen according to the bio-waste source and housing type, following EU best practice (TRL 8–9).'
+  );
+
+  if(R.home_composters>0){
+    body += H2('2.1 Nivel 1 — Compostare individuală / Home composting');
+    body += PBI(
+      'Distribuirea a '+fmt(R.home_composters)+' compostoare individuale (≈400 L) către gospodăriile cu grădină, cu instruire și asistență. Biodeșeurile de bucătărie și grădină sunt compostate la sursă, eliminând costul de colectare și transport.',
+      'Distribution of '+fmt(R.home_composters)+' home composters (≈400 L) to households with gardens, with training and support. Kitchen and garden bio-waste is composted on-site, eliminating collection and transport cost.'
+    );
+  }
+  if(R.community_points>0){
+    body += H2('2.2 Nivel 2 — Compostare comunitară și instituțională / Community & institutional composting');
+    body += PBI(
+      'Instalarea și operarea a '+fmt(R.community_points)+' puncte de compostare comunitară la zonele de blocuri, școli ('+(I.n_schools||0)+'), piețe ('+(I.n_markets||0)+') și instituții ('+(I.n_institutions||0)+'), cu îngrijitori instruiți și '+fmt(R.bins)+' pubele/containere dedicate.',
+      'Installation and operation of '+fmt(R.community_points)+' community composting points at apartment areas, schools ('+(I.n_schools||0)+'), markets ('+(I.n_markets||0)+') and institutions ('+(I.n_institutions||0)+'), with trained caretakers and '+fmt(R.bins)+' dedicated bins/containers.'
+    );
+  }
+  if(R.hasPlatform){
+    body += H2('2.3 Nivel 3 — Platformă intercomunală de compostare / Inter-communal windrow platform');
+    body += PBI(
+      ((I.platform_role==='host')?'Localitatea găzduiește platforma intercomunală (teren '+fmt1(I.land_platform_ha)+' ha), partajată cu '+R.cl+' APL. ':'Localitatea contribuie la o platformă intercomunală partajată cu '+R.cl+' APL (cotă 1/'+R.cl+'). ')+
+      'Platformă deschisă (windrow): platformă impermeabilă, gestionarea levigatului, tocător de deșeuri verzi, întorcător de brazde, cântar-pod; proiectată „AD-ready” (pregătită pentru digestie anaerobă). Capacitate de tratare ≈ '+fmt1(R.collected_input)+' t/an din această localitate.',
+      ((I.platform_role==='host')?'The locality hosts the inter-communal platform (site '+fmt1(I.land_platform_ha)+' ha), shared with '+R.cl+' LPAs. ':'The locality contributes to an inter-communal platform shared with '+R.cl+' LPAs (share 1/'+R.cl+'). ')+
+      'Open windrow platform: impermeable pad, leachate management, green-waste shredder, windrow turner, weighbridge; AD-ready by design. Processing capacity ≈ '+fmt1(R.collected_input)+' t/yr from this locality.'
+    );
+  }
+  if(I.include_rainwater){
+    body += H2('2.4 Captarea apei pluviale și irigare / Rainwater harvesting & irrigation');
+    body += PBI(
+      'Captarea apei pluviale de pe acoperișuri și suprafețe impermeabile în rezervoare/iazuri impermeabilizate, distribuită prin picurare la presiune joasă pe '+fmt1(I.demo_plots_ha)+' ha parcele demonstrative, programată cu senzori de umiditate. Conform bunelor practici FAO și standardelor UE (Reg. (UE) 2020/741, ISO 16075).',
+      'Rainwater captured from roofs and hardstanding into lined tanks/ponds, distributed by low-pressure drip irrigation over '+fmt1(I.demo_plots_ha)+' ha demonstration plots, scheduled with soil-moisture sensors. Following FAO best practice and EU standards (Reg. (EU) 2020/741, ISO 16075).'
+    );
+  }
+  body += H2('2.5 Asigurarea calității / Quality assurance');
+  body += PBI(
+    'Testare de laborator de rutină a compostului față de standardul național aliniat UE; certificarea calității deblochează cererea și statutul de „încetare a calității de deșeu”.',
+    'Routine laboratory testing of the compost against the EU-aligned national standard; quality certification unlocks demand and end-of-waste status.'
+  );
+  body += H2('2.6 Lista echipamentelor / Equipment schedule');
+  body += TBL([
+    [H('Element','Item'), H('Cantitate','Quantity')],
+    [C('Compostoare individuale / Home composters'), CN(fmt(R.home_composters))],
+    [C('Recipiente de bucătărie / Kitchen caddies'), CN(fmt(R.caddies))],
+    [C('Puncte de compostare comunitară / Community points'), CN(fmt(R.community_points))],
+    [C('Pubele/containere / Bins-containers'), CN(fmt(R.bins))],
+    [C('Cotă platformă / Platform share'), CN(R.hasPlatform?('1/'+R.cl):'0')],
+    [C('Irigare prin picurare / Drip irrigation'), CN(I.include_rainwater?(fmt1(I.demo_plots_ha)+' ha'):'0')]
+  ]);
+
+  // ================= PART 3: BUDGET =================
+  body += BREAK();
+  body += H1('3. Buget estimativ / Budget estimate');
+
+  body += H2('3.1 Investiție (CAPEX) / Investment');
+  var capexTbl = [[H('Element','Item'), H('Cant.','Qty'), H('Cost unitar','Unit cost'), H('Total','Total')]];
+  for(var i=0;i<R.capexRows.length;i++){ var r=R.capexRows[i]; capexTbl.push([C(r.item+' / '+r.item_en), CN(fmt(r.qty)), CN(eur(r.unit)), CN(eur(r.total))]); }
+  capexTbl.push([CB('TOTAL CAPEX'), CN(''), CN(''), CBN(eur(R.capex))]);
+  body += TBL(capexTbl);
+
+  body += H2('3.2 Operare anuală (OPEX) / Annual operating cost');
+  var opexTbl = [[H('Element','Item'), H('Bază','Basis'), H('€/an','€/yr')]];
+  for(var j=0;j<R.opexRows.length;j++){ var o=R.opexRows[j]; opexTbl.push([C(o.item+' / '+o.item_en), C(o.basis), CN(eur(o.total))]); }
+  opexTbl.push([CB('TOTAL OPEX'), C(''), CBN(eur(R.opex)+'/an')]);
+  body += TBL(opexTbl);
+
+  body += H2('3.3 Sinteză și finanțare / Summary & financing');
+  body += TBL([
+    [H('Indicator','Indicator'), H('Valoare','Value')],
+    [C('Investiție totală / Total investment (CAPEX)'), CN(eur(R.capex))],
+    [C('Operare anuală / Annual operation (OPEX)'), CN(eur(R.opex)+'/an')],
+    [C('Beneficiu anual net / Net annual benefit'), CN(eur(R.net)+'/an')],
+    [C('Perioadă de recuperare / Payback'), CN(R.payback!==null?(fmt1(R.payback)+' ani'):'n/a')],
+    [C('Cost pe locuitor / Cost per capita'), CN(eur(R.cost_per_capita))],
+    [CB('Grant LIFE (60%)'), CBN(eur(R.life))],
+    [CB('Cofinanțare APL (40%)'), CBN(eur(R.cofin))]
+  ]);
+  body += PEN('Notă: costuri unitare orientative; a se valida cu oferte locale. Cofinanțarea poate include contribuții în natură (teren, personal). / Note: indicative unit costs, to be validated with local quotations. Co-financing may include in-kind contributions (land, staff).');
+
+  // ================= ANNEX: input data =================
+  body += BREAK();
+  body += H1('Anexă: datele introduse / Annex: input data');
+  var annex = [[H('Câmp','Field'), H('Valoare','Value')]];
+  var pretty = {
+    lpa_name:'Denumirea APL', raion:'Raionul', region:'Regiunea', settlement_type:'Tipul localității',
+    contact_name:'Contact', contact_role:'Funcția', population:'Populația', households:'Gospodării (introduse)',
+    avg_hh_size:'Mărime gospodărie', pct_houses:'% case cu grădină', n_schools:'Școli', n_markets:'Piețe',
+    n_institutions:'Instituții/HoReCa', platform_role:'Rol platformă', cluster_lpas:'APL în cluster',
+    land_platform_ha:'Teren platformă (ha)', degraded_land_ha:'Teren degradat (ha)', demo_plots_ha:'Parcele demo (ha)',
+    include_rainwater:'Apă pluvială', existing_collection:'Salubrizare existentă', gate_fee:'Cost depozitare (€/t)',
+    compost_value:'Valoare compost (€/t)', gen_rate:'Generare DMS', organic_pct:'Fracție organică %', capture_rate:'Captare %',
+    home_uptake:'Adoptare compostare %', apt_per_point:'Loc./punct', hh_per_bin:'Gosp./pubelă'
+  };
+  for(var key in pretty){ if(I[key]!==undefined && I[key]!=='' && I[key]!==null){ var v=I[key]; if(v===true)v='Da'; if(v===false)v='Nu'; annex.push([C(pretty[key]), C(String(v))]); } }
+  body += TBL(annex);
+
+  return body;
+}
+
+function buildDocxBytes(R,I){
+  var files = [
+    {name:'[Content_Types].xml', str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'},
+    {name:'_rels/.rels', str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'},
+    {name:'word/_rels/document.xml.rels', str:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {name:'word/styles.xml', str:_stylesXml()},
+    {name:'word/document.xml', str:_docXml(buildBody(R,I))}
+  ];
+  return _zip(files);
+}
+//===PURE_END===
+
+// ===================== DOM GLUE (browser only) =====================
+if (typeof document !== 'undefined') {
+  var FIELDS = ['lpa_name','raion','region','settlement_type','contact_name','contact_role',
+    'population','households','avg_hh_size','pct_houses','n_schools','n_markets','n_institutions',
+    'platform_role','cluster_lpas','land_platform_ha','degraded_land_ha','demo_plots_ha','include_rainwater',
+    'existing_collection','gate_fee','compost_value','gen_rate','organic_pct','capture_rate','home_uptake',
+    'apt_per_point','hh_per_bin','cost_home_composter','cost_caddy','cost_community_point','cost_collection_bin',
+    'cost_platform_civil','cost_platform_equip','cost_rainwater_site','cost_drip_per_ha','cost_lab_share',
+    'opex_collection_per_t','opex_platform_per_t','opex_community_point','opex_home_support','opex_qa_per_platform',
+    'opex_irrigation_site','coord_fte','loaded_salary'];
+  var NUMERIC = ['population','households','avg_hh_size','pct_houses','n_schools','n_markets','n_institutions',
+    'cluster_lpas','land_platform_ha','degraded_land_ha','demo_plots_ha','gate_fee','compost_value','gen_rate',
+    'organic_pct','capture_rate','home_uptake','apt_per_point','hh_per_bin','cost_home_composter','cost_caddy',
+    'cost_community_point','cost_collection_bin','cost_platform_civil','cost_platform_equip','cost_rainwater_site',
+    'cost_drip_per_ha','cost_lab_share','opex_collection_per_t','opex_platform_per_t','opex_community_point',
+    'opex_home_support','opex_qa_per_platform','opex_irrigation_site','coord_fte','loaded_salary'];
+  var $ = function(id){ return document.getElementById(id); };
+
+  function readInputs(){
+    var I = {};
+    FIELDS.forEach(function(f){ var el=$(f); if(!el) return; I[f] = el.value; });
+    NUMERIC.forEach(function(f){ I[f] = parseFloat(I[f]); if(isNaN(I[f])) I[f]=0; });
+    I.include_rainwater = ($('include_rainwater').value === 'yes');
+    return I;
+  }
+
+  function render(){
+    var I = readInputs(); var R = compute(I);
+    // verdict
+    var v = $('verdict');
+    if(R.payback!==null && R.payback<=8){ v.className='verdict ok'; v.innerHTML='✓ <b>Fezabil.</b> Recuperare în ≈'+fmt1(R.payback)+' ani; nivelurile decentralizate au cost marginal redus.'; }
+    else { v.className='verdict warn'; v.innerHTML='✓ <b>Fezabil de mediu și conformare.</b> Recuperarea operațională se sprijină pe grantul LIFE (60%), PAYT, taxe evitate și EPR.'; }
+    $('res-sub').textContent = (I.lpa_name||'Localitate')+' · '+fmt(I.population)+' loc. · '+(I.region||'');
+    // KPIs
+    $('kpis').innerHTML =
+      kpi(fmt1(R.captured)+' t/an','Biodeșeuri deviate')+
+      kpi(fmt1(R.compost_total)+' t/an','Compost produs')+
+      kpi(fmt1(R.ghg)+' t','CO₂-eq evitate/an')+
+      kpi(fmt1(R.soil_ha)+' ha/an','Sol restaurat');
+    // mass
+    $('tbl-mass').innerHTML = rows([
+      ['Biodeșeuri generate', fmt1(R.arising)+' t/an'],
+      ['Captate ('+I.capture_rate+'%)', fmt1(R.captured)+' t/an'],
+      ['— compostare individuală', fmt1(R.home_input)+' t/an'],
+      ['— colectate la facilități', fmt1(R.collected_input)+' t/an'],
+      ['Compost produs', fmt1(R.compost_total)+' t/an']
+    ]);
+    // tech
+    var tags=[];
+    if(R.home_composters>0) tags.push(fmt(R.home_composters)+' compostoare individuale');
+    if(R.community_points>0) tags.push(fmt(R.community_points)+' puncte comunitare');
+    if(R.caddies>0) tags.push(fmt(R.caddies)+' caddy-uri');
+    if(R.bins>0) tags.push(fmt(R.bins)+' pubele');
+    if(R.hasPlatform) tags.push('platformă 1/'+R.cl);
+    if(I.include_rainwater) tags.push(fmt1(I.demo_plots_ha)+' ha irigare');
+    $('tech-tags').innerHTML = tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('');
+    // capex
+    var ch='<tr><th>Element</th><th class="n">Total</th></tr>';
+    R.capexRows.forEach(function(r){ ch+='<tr><td>'+r.item+'</td><td class="n">'+eur(r.total)+'</td></tr>'; });
+    ch+='<tr class="tot"><td>TOTAL CAPEX</td><td class="n">'+eur(R.capex)+'</td></tr>';
+    $('tbl-capex').innerHTML=ch;
+    // opex
+    var oh='<tr><th>Element</th><th class="n">€/an</th></tr>';
+    R.opexRows.forEach(function(r){ oh+='<tr><td>'+r.item+'</td><td class="n">'+eur(r.total)+'</td></tr>'; });
+    oh+='<tr class="tot"><td>TOTAL OPEX</td><td class="n">'+eur(R.opex)+'</td></tr>';
+    $('tbl-opex').innerHTML=oh;
+    // econ
+    $('tbl-econ').innerHTML = rows([
+      ['Beneficiu anual net', eur(R.net)+'/an'],
+      ['Perioadă de recuperare', R.payback!==null?(fmt1(R.payback)+' ani'):'n/a'],
+      ['Cost pe locuitor', eur(R.cost_per_capita)],
+      ['Grant LIFE (60%)', eur(R.life)],
+      ['Cofinanțare APL (40%)', eur(R.cofin)]
+    ]);
+  }
+  function kpi(v,l){ return '<div class="kpi"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>'; }
+  function rows(arr){ return arr.map(function(r){ return '<tr><td>'+r[0]+'</td><td class="n">'+r[1]+'</td></tr>'; }).join(''); }
+
+  function doDownload(){
+    var I=readInputs(); var err=$('err');
+    if(!I.lpa_name){ err.style.display='block'; err.textContent='Introduceți denumirea APL înainte de generare.'; $('lpa_name').focus(); return; }
+    if(!(I.population>0)){ err.style.display='block'; err.textContent='Introduceți o populație validă.'; $('population').focus(); return; }
+    err.style.display='none';
+    var R=compute(I);
+    var bytes=buildDocxBytes(R,I);
+    var blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='BIOSOIL-MD_'+(I.lpa_name||'APL').replace(/[^\wĂÂÎȘȚăâîșț\-]+/g,'_')+'.docx';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+  function doSave(){
+    var I=readInputs();
+    var blob=new Blob([JSON.stringify(I,null,2)],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='BIOSOIL-MD_date_'+(I.lpa_name||'APL').replace(/[^\wĂÂÎȘȚăâîșț\-]+/g,'_')+'.json';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  }
+  function doLoad(file){
+    var rdr=new FileReader();
+    rdr.onload=function(e){
+      try{
+        var data=JSON.parse(e.target.result);
+        FIELDS.forEach(function(f){ if(data[f]!==undefined && $(f)){ $(f).value = (f==='include_rainwater')?(data[f]?'yes':'no'):data[f]; } });
+        render();
+      }catch(err){ alert('Fișier invalid.'); }
+    };
+    rdr.readAsText(file);
+  }
+  function doReset(){
+    if(!confirm('Resetați toate câmpurile la valorile implicite?')) return;
+    location.reload();
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    // settlement-type default for % houses
+    $('settlement_type').addEventListener('change', function(){
+      var p = SETTLEMENT_PCT_HOUSES[this.value]; if(p!==undefined) $('pct_houses').value = p; render();
+    });
+    FIELDS.forEach(function(f){ var el=$(f); if(el) el.addEventListener('input', render); });
+    $('btn-docx').addEventListener('click', doDownload);
+    $('btn-save').addEventListener('click', doSave);
+    $('btn-load').addEventListener('click', function(){ $('file-load').click(); });
+    $('file-load').addEventListener('change', function(e){ if(e.target.files[0]) doLoad(e.target.files[0]); });
+    $('btn-reset').addEventListener('click', doReset);
+    render();
+  });
+}
+</script>
+</body>
+</html>
